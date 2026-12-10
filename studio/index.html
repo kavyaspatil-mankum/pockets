@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Studio</title>
+<meta property="og:title" content="Pocket Studio"><meta property="og:image" content="https://kavyaspatil-mankum.github.io/pockets/studio/thumb.jpg">
+<meta name="claude:search" content="A maker for Pockets: small interactive surprise cards that someone steps into, like a pop-up birthday card made into a tiny game. Pick a wrapper, a world that changes as they play, up to five small tasks such as a riddle, a melody or join the dots, and a note with an optional photo. A live phone preview plays it, and pockets are saved to come back to.">
+<!--
+  Notes for Claude (how to publish a saved Pocket as its own shareable page):
+  1. Read the recipe from this artifact's database: collection "pockets", one document per pocket (id, name, recipe fields).
+  2. Take player-template.html from this artifact. Replace {{TITLE}} with the pocket's name (escape & < >),
+     If the recipe has art {bg, reveal} (paths like art/holi/bg.jpg), copy those image files from this artifact
+     into the new page as bg.jpg and reveal.jpg and set art to {"bg":"bg.jpg","reveal":"reveal.jpg"}.
+     {{RECIPE}} with the recipe as JSON where every < is written as <, and {{ENGINE}} with engine.js.
+  3. Publish the result as a new single-file artifact. It declares no capabilities, so its owner can share it
+     with "Anyone with the link".
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday maker tool: warm, playful, clear
+   IDEA a craft table: materials on the left, the finished pocket playing on a phone to the right
+   PICTURE the live phone preview that plays the pocket, about 40% of a laptop screen
+   COLOUR white work surface, deep teal band behind the phone, madder rose for actions, saffron for focus
+   TYPE Kalam for headings and handwritten bits, Figtree for controls and text
+   LAYOUT laptop: controls left, phone right and sticky; phone screens: title, phone, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a1f);--ink:light-dark(#14323a,#eaf3f4);--muted:light-dark(#54707a,#a2b9bf);--line:light-dark(#d9e5e7,#26434b);--soft:light-dark(#f7f3f0,#12292f);--rose:light-dark(#c62d52,#ff7d9a);--on-rose:light-dark(#ffffff,#2a0712);--deep:#0d3f49;--saf:#ffc15e;--hand:'Kalam',cursive;--ui:'Figtree',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,42%);grid-template-areas:"top show" "edit show";align-items:start;min-height:100svh}
+.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:18px max(16px,3vw) 14px}
+.top h1{margin:0;font:700 clamp(32px,4vw,44px)/1.05 var(--hand);color:var(--rose)}
+.top .lede{margin:0;flex:1 1 260px;color:var(--muted);max-width:56ch}
+.top .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.status{font-size:14px;color:var(--muted);margin-left:auto}
+.btn{font:600 16px/1 var(--ui);min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--rose);color:var(--on-rose);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+.btn.light{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.btn:focus-visible,.ib:focus-visible,.chip:focus-visible,.idea:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:has(input:focus-visible){outline:3px solid var(--saf);outline-offset:2px}
+.show{grid-area:show;position:sticky;top:0;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:12px;padding:18px 16px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 8px),var(--deep);color:#fff}
+.phone{height:100%;max-height:800px;aspect-ratio:9/18.5;max-width:100%;border-radius:36px;padding:10px;background:#071c21;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px #1f4a54}
+.screen{position:relative;width:100%;height:100%;border-radius:27px;overflow:hidden;background:#03161d}
+.pv-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.edit{grid-area:edit;padding:0 max(16px,3vw) 56px}
+@media (max-width:900px){.studio{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "show" "edit"}.show{position:relative;height:auto}.phone{height:min(76svh,700px)}}
+.grp{padding:20px 0;border-top:1px solid var(--line)}
+.grp h2{margin:0 0 4px;font:700 26px/1.15 var(--hand)}
+.sub{margin:0 0 10px;color:var(--muted);font-size:15px}
+.ideas{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.idea{flex:none;scroll-snap-align:start;width:210px;min-height:118px;display:grid;align-content:end;gap:4px;padding:12px 14px;border-radius:16px;border:0;color:#fff;text-align:left;cursor:pointer;font:700 17px/1.2 var(--ui);text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.idea small{font-weight:400;font-size:13px;line-height:1.3}
+.fld{display:grid;gap:6px;margin:10px 0}
+.fld>span{font-size:14px;font-weight:600;color:var(--muted)}
+input[type=text],textarea,select{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:16px/1.4 var(--ui)}
+textarea{resize:vertical;min-height:130px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opt{position:relative;display:grid;align-content:start;gap:6px;padding:10px;border-radius:16px;border:2px solid var(--line);cursor:pointer;background:var(--bg)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--rose);box-shadow:0 0 0 3px color-mix(in srgb,var(--rose) 22%,transparent)}
+.opt b{font-size:15px}.opt small{color:var(--muted);font-size:13px;line-height:1.3}
+.wico{display:block;width:100%;height:92px;border-radius:10px;padding:8px;background:var(--deep)}
+.swatch{display:block;height:64px;border-radius:10px}
+.pics{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory}
+.pic{flex:none;scroll-snap-align:start;position:relative;width:96px;display:grid;gap:4px;cursor:pointer;font-size:12px;line-height:1.2;text-align:center}
+.pic input{position:absolute;opacity:0;pointer-events:none}
+.pic i{display:block;height:150px;border-radius:12px;border:3px solid transparent;background:center/cover no-repeat var(--line);transition:transform .2s}
+.pic:hover i{transform:translateY(-2px)}
+.pic:has(input:checked) i{border-color:var(--rose);box-shadow:0 0 0 3px color-mix(in srgb,var(--rose) 25%,transparent)}
+.pic:has(input:focus-visible) i{outline:3px solid var(--saf);outline-offset:2px}
+.pic i.none{display:grid;place-items:center;background:repeating-linear-gradient(45deg,var(--bg) 0 6px,var(--line) 6px 12px);color:var(--muted);font-style:normal;font-weight:700}
+.idea.has-pic{min-height:170px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.step{padding:12px 14px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
+.st-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.st-n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--rose);color:var(--on-rose);font-weight:700}
+.st-t{flex:1 1 160px;display:grid}.st-t small{color:var(--muted);font-size:13px}
+.st-b{display:flex;gap:6px}
+.ib{min-width:40px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px/1 var(--ui);cursor:pointer}
+.ib:disabled{opacity:.35;cursor:default}
+.rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;min-height:32px;accent-color:var(--rose)}.rng output{min-width:2ch;font-weight:700;font-variant-numeric:tabular-nums}
+.adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--rose);background:transparent;color:var(--rose);font:600 15px/1 var(--ui);cursor:pointer}
+.chip:disabled{opacity:.4;cursor:default}
+.photo{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.photo img{width:132px;height:96px;object-fit:cover;border-radius:12px}
+.filebtn{display:inline-grid;place-items:center}
+.save-row{display:flex;flex-wrap:wrap;gap:8px}
+.list{display:grid;gap:10px}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line)}
+.sw{flex:none;width:56px;height:56px;border-radius:12px}
+.it{flex:1 1 180px;display:grid}.it small{color:var(--muted)}
+.ia{display:flex;flex-wrap:wrap;gap:6px}
+.sheet,.full{position:fixed;inset:0}
+.sheet{z-index:20;display:grid;place-items:center;padding:16px;background:rgba(5,20,25,.6)}
+.sheet-in{width:min(100%,540px);padding:24px;border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.35)}
+.sheet-in h2{margin:0 0 8px;font:700 30px/1.1 var(--hand)}
+.sheet-in p{margin:0 0 10px}
+.say{padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);margin:6px 0 14px}
+.say code{font:600 15px/1.45 var(--ui);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.full{z-index:30;display:grid;grid-template-rows:auto minmax(0,1fr);background:#03161d}
+.full-bar{padding:8px 12px}
+.full-screen{position:relative}
+</style>
+</head>
+<body>
+<div class="studio">
+<header class="top">
+<h1>Pocket Studio</h1>
+<p class="lede">Make a small world someone steps into. Pick a wrapper and a world, add a few small tasks, and write the note that waits at the end.</p>
+<div class="acts"><button type="button" class="btn" id="b-save">Save</button><button type="button" class="btn alt" id="b-share">Make it shareable</button><span class="status" id="status" role="status">Starting…</span></div>
+</header>
+
+<section class="show" aria-label="Live preview">
+<div class="phone"><div class="screen" id="screen"></div></div>
+<div class="pv-acts"><button type="button" class="btn light sm" id="b-play">Play from the start</button><button type="button" class="btn light sm" id="b-end">See the ending</button><button type="button" class="btn light sm" id="b-full">Full screen</button></div>
+</section>
+
+<main class="edit">
+<section class="grp" aria-labelledby="h-ideas">
+<h2 id="h-ideas">Start from an idea</h2>
+<p class="sub">Ten picture Pockets (5 Indian, 5 international), then four drawn ones. Names are made up. Pick one and make it yours.</p>
+<div class="ideas" id="ideas"></div>
+</section>
+
+<section class="grp" aria-labelledby="h-who">
+<h2 id="h-who">Who it is for</h2>
+<div class="row2">
+<label class="fld"><span>Their name</span><input type="text" id="f-to" maxlength="40" autocomplete="off"></label>
+<label class="fld"><span>Title on the top bar</span><input type="text" id="f-title" maxlength="60" autocomplete="off"></label>
+</div>
+<label class="fld"><span>First line they see</span><input type="text" id="f-intro" maxlength="90" autocomplete="off"></label>
+</section>
+
+<section class="grp" aria-labelledby="h-wrap">
+<h2 id="h-wrap">Wrapper</h2>
+<p class="sub">The thing they open first.</p>
+<div class="opts" id="o-wrap" role="radiogroup" aria-labelledby="h-wrap"></div>
+</section>
+
+<section class="grp" aria-labelledby="h-world">
+<h2 id="h-world">World</h2>
+<p class="sub">It changes a little after each task and opens fully at the end.</p>
+<div class="opts" id="o-world" role="radiogroup" aria-labelledby="h-world"></div>
+</section>
+
+<section class="grp" aria-labelledby="h-pic">
+<h2 id="h-pic">Picture world</h2>
+<p class="sub">Optional. A painted scene replaces the drawn world. It starts dim, brightens after each task, and turns into a second scene at the end.</p>
+<div class="pics" id="o-pic" role="radiogroup" aria-labelledby="h-pic"></div>
+</section>
+
+<section class="grp" aria-labelledby="h-steps">
+<h2 id="h-steps">Small tasks</h2>
+<p class="sub">One to five. They play them in this order. Use Try to test one task in the preview.</p>
+<ol class="steps" id="steps"></ol>
+<div class="adds" id="adds"></div>
+</section>
+
+<section class="grp" aria-labelledby="h-note">
+<h2 id="h-note">The note</h2>
+<label class="fld"><span>Heading</span><input type="text" id="f-ntitle" maxlength="80" autocomplete="off"></label>
+<label class="fld"><span>Message (a new line starts a new paragraph)</span><textarea id="f-nbody" rows="5" maxlength="900"></textarea></label>
+<label class="fld"><span>Signed</span><input type="text" id="f-nsign" maxlength="60" autocomplete="off"></label>
+</section>
+
+<section class="grp" aria-labelledby="h-photo">
+<h2 id="h-photo">Photo inside</h2>
+<p class="sub">Optional. It shows above the note. It is made smaller so the pocket stays light.</p>
+<div class="photo"><img id="ph-img" alt="The chosen photo" hidden><label class="btn alt filebtn">Choose a photo<input type="file" id="f-photo" accept="image/*" hidden></label><button type="button" class="btn alt" id="ph-rm" hidden>Remove photo</button></div>
+<p class="sub" id="ph-msg" role="status"></p>
+</section>
+
+<section class="grp save-row"><button type="button" class="btn" id="b-save2">Save</button><button type="button" class="btn alt" id="b-share2">Make it shareable</button></section>
+
+<section class="grp" aria-labelledby="h-mine">
+<h2 id="h-mine">My pockets</h2>
+<div class="list" id="list"><p class="sub">Looking for your saved pockets…</p></div>
+</section>
+</main>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-h" hidden>
+<div class="sheet-in">
+<h2 id="sh-h">Make it shareable</h2>
+<p>Claude turns a saved pocket into its own page. That page has no sign-in features, so you can share it with “Anyone with the link”.</p>
+<p class="sub">Send Claude this line:</p>
+<div class="say"><code id="sh-line"></code></div>
+<div class="save-row"><button type="button" class="btn" id="sh-copy">Copy the line</button><button type="button" class="btn alt" id="sh-close">Close</button></div>
+<p class="sub" id="sh-msg" role="status" style="margin-top:12px"></p>
+</div>
+</div>
+
+<div class="full" id="full" hidden>
+<div class="full-bar"><button type="button" class="btn light sm" id="fx">Back to the studio</button></div>
+<div class="full-screen" id="full-screen"></div>
+</div>
+
+<script src="engine.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const P=window.Pockets;
+const screen=$('#screen');
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const PICS=[{"id": "holi", "name": "Colours of Holi", "genre": "Festival", "pick": "art/holi/pick.jpg", "bg": "art/holi/bg.jpg", "reveal": "art/holi/reveal.jpg"}, {"id": "marine", "name": "Rain on Marine Drive", "genre": "Monsoon romance", "pick": "art/marine/pick.jpg", "bg": "art/marine/bg.jpg", "reveal": "art/marine/reveal.jpg"}, {"id": "himalaya", "name": "Himalayan Dawn", "genre": "Mountain dawn", "pick": "art/himalaya/pick.jpg", "bg": "art/himalaya/bg.jpg", "reveal": "art/himalaya/reveal.jpg"}, {"id": "thar", "name": "A Night in the Thar", "genre": "Desert heritage", "pick": "art/thar/pick.jpg", "bg": "art/thar/bg.jpg", "reveal": "art/thar/reveal.jpg"}, {"id": "cricket", "name": "Last Ball Six", "genre": "Sports", "pick": "art/cricket/pick.jpg", "bg": "art/cricket/bg.jpg", "reveal": "art/cricket/reveal.jpg"}, {"id": "neon", "name": "Neon Rain", "genre": "Cyberpunk", "pick": "art/neon/pick.jpg", "bg": "art/neon/bg.jpg", "reveal": "art/neon/reveal.jpg"}, {"id": "dragon", "name": "The Dragon's Library", "genre": "High fantasy", "pick": "art/dragon/pick.jpg", "bg": "art/dragon/bg.jpg", "reveal": "art/dragon/reveal.jpg"}, {"id": "ocean", "name": "Bioluminescent Bay", "genre": "Deep sea", "pick": "art/ocean/pick.jpg", "bg": "art/ocean/bg.jpg", "reveal": "art/ocean/reveal.jpg"}, {"id": "noir", "name": "The Case of You", "genre": "Noir mystery", "pick": "art/noir/pick.jpg", "bg": "art/noir/bg.jpg", "reveal": "art/noir/reveal.jpg"}, {"id": "saturn", "name": "Window to Saturn", "genre": "Space", "pick": "art/saturn/pick.jpg", "bg": "art/saturn/bg.jpg", "reveal": "art/saturn/reveal.jpg"}];
+const IDEAS=[
+ {"label": "Colours of Holi", "sub": "Indian · Festival", "pic": "art/holi/pick.jpg", "r": {"to": "Riya", "title": "Colours of Holi", "wrap": "box", "world": "dawn", "steps": [{"type": "lights", "count": 6}, {"type": "dots", "shape": "star"}, {"type": "hold", "label": "Hold to throw the colours"}], "note": {"title": "Bura na mano, Holi hai!", "body": "Every colour on this page is one I wanted to throw at you in person.\nCome over on Holi morning. Old clothes, big smile.", "sign": "— Aarav"}, "look": {"catch": "#ff4fa3", "nouns": ["colour puff", "colour puffs"], "vessel": "pot"}, "intro": "", "photo": "", "art": {"bg": "art/holi/bg.jpg", "reveal": "art/holi/reveal.jpg"}}},
+ {"label": "Rain on Marine Drive", "sub": "Indian · Monsoon romance", "pic": "art/marine/pick.jpg", "r": {"to": "Zoya", "title": "Rain on Marine Drive", "wrap": "letter", "world": "monsoon", "steps": [{"type": "lights", "count": 5}, {"type": "melody", "length": 4}, {"type": "riddle", "q": "Where did we share our first cutting chai?", "a": "marine drive|nariman point", "hint": "Sea on one side, traffic on the other."}], "note": {"title": "Some evenings are made of rain and you.", "body": "Remember when the rain caught us on the sea wall and we stayed anyway?\nSame wall, same chai, Saturday at six. Bring the yellow umbrella.", "sign": "— Vihaan"}, "look": {"catch": "#cfe9ff", "nouns": ["raindrop", "raindrops"], "vessel": "jar"}, "intro": "", "photo": "", "art": {"bg": "art/marine/bg.jpg", "reveal": "art/marine/reveal.jpg"}}},
+ {"label": "Himalayan Dawn", "sub": "Indian · Mountain dawn", "pic": "art/himalaya/pick.jpg", "r": {"to": "Maa", "title": "Himalayan Dawn", "wrap": "pocket", "world": "dawn", "steps": [{"type": "lights", "count": 5}, {"type": "rings"}, {"type": "hold", "label": "Hold to ring the temple bell"}], "note": {"title": "For every early morning you woke up for us.", "body": "You always said the mountains teach patience. I finally understand.\nThe trip is booked for May. This time, we walk up together.", "sign": "— your son"}, "look": {"catch": "#ffd27a", "nouns": ["spark", "sparks"], "vessel": "diya"}, "intro": "", "photo": "", "art": {"bg": "art/himalaya/bg.jpg", "reveal": "art/himalaya/reveal.jpg"}}},
+ {"label": "A Night in the Thar", "sub": "Indian · Desert heritage", "pic": "art/thar/pick.jpg", "r": {"to": "Aditi", "title": "A Night in the Thar", "wrap": "box", "world": "lamps", "steps": [{"type": "dots", "shape": "star"}, {"type": "melody", "length": 5}, {"type": "riddle", "q": "Which golden city did we promise to see together?", "a": "jaisalmer", "hint": "A fort made of sandstone that glows at sunset."}], "note": {"title": "Pack light. The desert is waiting.", "body": "You said you wanted to sleep under more stars than you could count.\nTwo nights in the dunes, second week of January. Bring your shawl.", "sign": "— Nikhil"}, "look": {"catch": "#ffe9a8", "nouns": ["firefly", "fireflies"], "vessel": "lantern"}, "intro": "", "photo": "", "art": {"bg": "art/thar/bg.jpg", "reveal": "art/thar/reveal.jpg"}}},
+ {"label": "Last Ball Six", "sub": "Indian · Sports", "pic": "art/cricket/pick.jpg", "r": {"to": "Arjun", "title": "Last Ball Six", "wrap": "letter", "world": "sky", "steps": [{"type": "melody", "length": 4}, {"type": "riddle", "q": "Which shirt number did you wear in our college team?", "a": "7|seven", "hint": "Same as the days in a week."}, {"type": "hold", "label": "Hold to hit the last ball"}], "note": {"title": "Six needed off the last ball. You always hit it.", "body": "Through every hard exam and every long shift, you never stopped batting.\nHappy birthday, captain. Gully cricket on Sunday: my bat, your rules.", "sign": "— the whole gang"}, "look": {"catch": "#ffffff", "nouns": ["flashbulb", "flashbulbs"], "vessel": "jar"}, "intro": "", "photo": "", "art": {"bg": "art/cricket/bg.jpg", "reveal": "art/cricket/reveal.jpg"}}},
+ {"label": "Neon Rain", "sub": "International · Cyberpunk", "pic": "art/neon/pick.jpg", "r": {"to": "Kai", "title": "Neon Rain", "wrap": "box", "world": "sky", "steps": [{"type": "lights", "count": 6}, {"type": "rings"}, {"type": "melody", "length": 5}], "note": {"title": "Access granted: one birthday, unlocked.", "body": "In a city of a billion lights, you are still the one I would find first.\nRamen at the place with the blue sign. Friday, 9 pm.", "sign": "— Mira"}, "look": {"catch": "#3cf2ff", "nouns": ["data spark", "data sparks"], "vessel": "orb"}, "intro": "", "photo": "", "art": {"bg": "art/neon/bg.jpg", "reveal": "art/neon/reveal.jpg"}}},
+ {"label": "The Dragon's Library", "sub": "International · High fantasy", "pic": "art/dragon/pick.jpg", "r": {"to": "Elara", "title": "The Dragon's Library", "wrap": "letter", "world": "lamps", "steps": [{"type": "rings"}, {"type": "riddle", "q": "What has keys but opens no locks?", "a": "piano|a piano|keyboard", "hint": "You play it."}, {"type": "hold", "label": "Hold to wake the dragon"}], "note": {"title": "Every great story needs a brave reader.", "body": "This dragon guarded a thousand books, and it chose you.\nThe fantasy series you wanted is waiting on your desk.", "sign": "— your favourite librarian"}, "look": {"catch": "#ffb347", "nouns": ["ember", "embers"], "vessel": "lantern"}, "intro": "", "photo": "", "art": {"bg": "art/dragon/bg.jpg", "reveal": "art/dragon/reveal.jpg"}}},
+ {"label": "Bioluminescent Bay", "sub": "International · Deep sea", "pic": "art/ocean/pick.jpg", "r": {"to": "Noah", "title": "Bioluminescent Bay", "wrap": "pocket", "world": "sky", "steps": [{"type": "lights", "count": 6}, {"type": "melody", "length": 4}, {"type": "dots", "shape": "heart"}], "note": {"title": "You make the dark sea glow.", "body": "Somewhere tonight, the ocean is lighting up for no reason at all.\nI think that is what you do too. Our dive trip is booked for March.", "sign": "— Lena"}, "look": {"catch": "#7ffcff", "nouns": ["glow drop", "glow drops"], "vessel": "jar"}, "intro": "", "photo": "", "art": {"bg": "art/ocean/bg.jpg", "reveal": "art/ocean/reveal.jpg"}}},
+ {"label": "The Case of You", "sub": "International · Noir mystery", "pic": "art/noir/pick.jpg", "r": {"to": "Sam", "title": "The Case of You", "wrap": "letter", "world": "sky", "steps": [{"type": "scratch", "text": "The last clue is in your coat pocket."}, {"type": "riddle", "q": "I have a face and two hands but no arms. What am I?", "a": "clock|a clock|watch", "hint": "Tick, tock."}, {"type": "dots", "shape": "home"}], "note": {"title": "Case closed: you are loved.", "body": "I followed every lead in this city, and they all pointed back to you.\nCheck your coat pocket. Then meet me at the jazz bar, 8 pm.", "sign": "— your partner in crime"}, "look": {"catch": "#ff3b3b", "nouns": ["clue", "clues"], "vessel": "lantern"}, "intro": "", "photo": "", "art": {"bg": "art/noir/bg.jpg", "reveal": "art/noir/reveal.jpg"}}},
+ {"label": "Window to Saturn", "sub": "International · Space", "pic": "art/saturn/pick.jpg", "r": {"to": "Tara", "title": "Window to Saturn", "wrap": "box", "world": "sky", "steps": [{"type": "lights", "count": 5}, {"type": "rings"}, {"type": "dots", "shape": "star"}], "note": {"title": "You are my favourite thing in the universe.", "body": "I looked through every telescope I could find. Nothing came close.\nPlanetarium on Sunday. I will bring the snacks.", "sign": "— Dev"}, "look": {"catch": "#e8f0ff", "nouns": ["speck of stardust", "specks of stardust"], "vessel": "jar"}, "intro": "", "photo": "", "art": {"bg": "art/saturn/bg.jpg", "reveal": "art/saturn/reveal.jpg"}}},
+ {label:'Birthday at dawn',sub:'Cloth pocket, sunrise, lights, rings and a melody',r:{to:'Meera',title:'',intro:'',wrap:'pocket',world:'dawn',steps:[{type:'lights',count:5},{type:'rings'},{type:'melody',length:4}],note:{title:'Happy birthday, Meera.',body:'You lit a lantern, opened a gate and woke a river. Each small step brought the sun up.\nThat is what you do for the people around you.',sign:'— your oldest friend'},photo:''}},
+ {label:'Anniversary of lamps',sub:'Sealed letter, lamps, a riddle, a heart and a wish',r:{to:'Anya',title:'Seven years',intro:'',wrap:'letter',world:'lamps',steps:[{type:'riddle',q:'Which city did we first travel to together?',a:'jaipur',hint:'Pink walls and hot kachori.'},{type:'dots',shape:'heart'},{type:'hold',label:'Hold to light the last lamp'}],note:{title:'Seven years, and every lamp still lit.',body:'Thank you for every ordinary evening that turned out to be the best part of my day.\nDinner is at eight. Wear the blue one.',sign:'— me'},photo:''}},
+ {label:'After the rain',sub:'Gift box, monsoon, raindrops, a hidden line and a flower',r:{to:'Kabir',title:'',intro:'',wrap:'box',world:'monsoon',steps:[{type:'lights',count:6},{type:'scratch',text:'Chai on Friday at five. My treat.'},{type:'hold',label:'Hold until the flower opens'}],note:{title:'The rain always stops.',body:'Rough week, I know. This garden took its time to bloom, and you are allowed to take yours.\nSee you Friday.',sign:'— Ira'},photo:''}},
+ {label:'Thank you, teacher',sub:'Sealed letter, stars, a star shape, a melody and a riddle',r:{to:'Dr. Rao',title:'',intro:'',wrap:'letter',world:'sky',steps:[{type:'dots',shape:'star'},{type:'melody',length:5},{type:'riddle',q:'What did you tell me on my first day?',a:'breathe|just breathe',hint:'One word. You said it twice.'}],note:{title:'Thank you for showing me the sky.',body:'You taught me to stay calm in the hardest rooms. I still hear you say it before every difficult moment.\nThis is a small thank you from a former student.',sign:'— Ishaan'},photo:''}},
+ {label:'Start empty',sub:'A blank pocket with one task',r:{to:'',title:'',intro:'',wrap:'pocket',world:'dawn',steps:[{type:'lights',count:5}],note:{title:'',body:'',sign:''},photo:''}}
+];
+const LSD='pocketStudio.draft', LSL='pocketStudio.saved';
+const lsGet=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+const setStatus=t=>{ $('#status').textContent=t; };
+const titleOf=r=>(r.title&&r.title.trim())||('A pocket for '+((r.to&&r.to.trim())||'someone'));
+const swatch=W=>{ const a=W.stops[0].c, b=W.stops[W.stops.length-1].c; return `linear-gradient(135deg,${a.st} 0%,${a.sl} 42%,${b.sl} 58%,${b.st} 100%)`; };
+const when=t=>{ if(!t) return 'not saved'; const d=new Date(t), n=new Date(); const day=d.toDateString()===n.toDateString()?'today':d.toLocaleDateString(undefined,{day:'numeric',month:'short'}); return day+' at '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); };
+let draft=null, dirty=false, preview=null, full=null, db=null, list=[], loaded=false, pvT=0;
+
+if(!P){ screen.textContent='The pocket player did not load. Reload the page.'; setStatus('The player did not load.'); }
+
+function clean(r){
+ const s=v=>typeof v==='string'?v:'';
+ const n=r&&typeof r.note==='object'&&r.note?r.note:{};
+ const nn=P.normalize(r||{});
+ const steps=(Array.isArray(r&&r.steps)?r.steps:[]).filter(x=>x&&P.STEPS[x.type]).slice(0,5).map(x=>{ const o={type:x.type}; P.STEPS[x.type].fields.forEach(f=>{ o[f.k]=x[f.k]!==undefined?x[f.k]:f.def; }); return o; });
+ return { id:s(r&&r.id)||newId(), to:s(r.to).slice(0,40), title:s(r.title).slice(0,60), intro:s(r.intro).slice(0,90),
+  wrap:P.WRAPS[r.wrap]?r.wrap:'pocket', world:P.WORLDS[r.world]?r.world:'dawn',
+  steps:steps.length?steps:[{type:'lights',count:5}],
+  note:{title:s(n.title).slice(0,80),body:s(n.body).slice(0,900),sign:s(n.sign).slice(0,60)},
+  photo:/^data:image\//.test(s(r.photo))?r.photo:'', art:nn.art||null, look:nn.look||null };
+}
+function restart(start){ if(!P||!draft) return; try{ if(preview) preview.destroy(); }catch(e){} preview=P.play(screen,draft,{start:start||0}); }
+function changed(){ dirty=true; setStatus('Not saved yet'); clearTimeout(pvT); pvT=setTimeout(()=>{ restart(0); lsSet(LSD,draft); },450); }
+function fillForm(){
+ $('#f-to').value=draft.to; $('#f-title').value=draft.title; $('#f-intro').value=draft.intro;
+ $('#f-intro').placeholder=P.WRAPS[draft.wrap].intro; $('#f-title').placeholder='A pocket for '+(draft.to||'…');
+ $('#f-ntitle').value=draft.note.title; $('#f-nbody').value=draft.note.body; $('#f-nsign').value=draft.note.sign;
+ $('#f-ntitle').placeholder='This is for you.';
+}
+function markOpts(){
+ document.querySelectorAll('input[name=wrap]').forEach(i=>{ i.checked=i.value===draft.wrap; });
+ document.querySelectorAll('input[name=world]').forEach(i=>{ i.checked=i.value===draft.world; });
+ document.querySelectorAll('input[name=pic]').forEach(i=>{ i.checked=i.value===((draft.art&&draft.art.bg)||''); });
+}
+function showPhoto(){ const im=$('#ph-img'); if(draft.photo){ im.src=draft.photo; im.hidden=false; $('#ph-rm').hidden=false; } else { im.removeAttribute('src'); im.hidden=true; $('#ph-rm').hidden=true; } }
+function load(r){ draft=clean(r); fillForm(); renderSteps(); showPhoto(); markOpts(); restart(0); lsSet(LSD,draft); }
+
+function renderOpts(){
+ const ow=$('#o-wrap'); ow.innerHTML='';
+ Object.entries(P.WRAPS).forEach(([k,w])=>{
+  const l=document.createElement('label'); l.className='opt';
+  l.innerHTML=`<input type="radio" name="wrap" value="${k}">${w.svg().replace('class="pk-wsvg"','class="wico"')}<b></b>`;
+  l.querySelector('b').textContent=w.name;
+  l.querySelector('input').addEventListener('change',()=>{ draft.wrap=k; $('#f-intro').placeholder=w.intro; changed(); });
+  ow.appendChild(l);
+ });
+ const oc=$('#o-world'); oc.innerHTML='';
+ Object.entries(P.WORLDS).forEach(([k,w])=>{
+  const l=document.createElement('label'); l.className='opt';
+  l.innerHTML=`<input type="radio" name="world" value="${k}"><span class="swatch"></span><b></b><small></small>`;
+  l.querySelector('.swatch').style.background=swatch(w);
+  l.querySelector('b').textContent=w.name; l.querySelector('small').textContent=w.blurb;
+  l.querySelector('input').addEventListener('change',()=>{ draft.world=k; changed(); });
+  oc.appendChild(l);
+ });
+ const op=$('#o-pic'); op.innerHTML='';
+ [{id:'',name:'None',genre:'Drawn world'}].concat(PICS).forEach(pc=>{
+  const l=document.createElement('label'); l.className='pic';
+  l.innerHTML=`<input type="radio" name="pic" value=""><i></i><span></span>`;
+  l.querySelector('input').value=pc.bg||'';
+  const i=l.querySelector('i'); if(pc.pick) i.style.backgroundImage=`url("${pc.pick}")`; else { i.className='none'; i.textContent='None'; }
+  l.querySelector('span').textContent=pc.id?pc.name:'Drawn world';
+  l.querySelector('input').addEventListener('change',()=>{ draft.art=pc.bg?{bg:pc.bg,reveal:pc.reveal}:null; changed(); });
+  op.appendChild(l);
+ });
+}
+function renderSteps(){
+ const ol=$('#steps'); ol.innerHTML='';
+ const n=draft.steps.length;
+ draft.steps.forEach((s,i)=>{
+  const meta=P.STEPS[s.type], li=document.createElement('li'); li.className='step';
+  li.innerHTML=`<div class="st-h"><span class="st-n"></span><div class="st-t"><b></b><small></small></div><div class="st-b"><button type="button" class="ib" data-a="try">Try</button><button type="button" class="ib" data-a="up" aria-label="Move up">↑</button><button type="button" class="ib" data-a="down" aria-label="Move down">↓</button><button type="button" class="ib" data-a="del" aria-label="Remove this task">×</button></div></div><div class="st-f"></div>`;
+  li.querySelector('.st-n').textContent=String(i+1);
+  li.querySelector('b').textContent=meta.name; li.querySelector('small').textContent=meta.blurb;
+  li.querySelector('[data-a=try]').setAttribute('aria-label','Try task '+(i+1)+' in the preview');
+  li.querySelector('[data-a=up]').disabled=i===0; li.querySelector('[data-a=down]').disabled=i===n-1; li.querySelector('[data-a=del]').disabled=n<=1;
+  const ff=li.querySelector('.st-f');
+  meta.fields.forEach(f=>{
+   const lab=document.createElement('label'); lab.className='fld';
+   const sp=document.createElement('span'); sp.textContent=f.label; lab.appendChild(sp);
+   let el;
+   if(f.type==='range'){
+    el=document.createElement('input'); el.type='range'; el.min=f.min; el.max=f.max; el.step=1; el.value=s[f.k]!=null?s[f.k]:f.def;
+    const out=document.createElement('output'); out.textContent=el.value;
+    el.addEventListener('input',()=>{ out.textContent=el.value; s[f.k]=+el.value; changed(); });
+    const w=document.createElement('div'); w.className='rng'; w.append(el,out); lab.appendChild(w);
+   }else if(f.type==='select'){
+    el=document.createElement('select');
+    f.options.forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; el.appendChild(o); });
+    el.value=s[f.k]||f.def; el.addEventListener('change',()=>{ s[f.k]=el.value; changed(); }); lab.appendChild(el);
+   }else{
+    el=document.createElement('input'); el.type='text'; el.maxLength=160; el.autocomplete='off'; el.value=s[f.k]!=null?s[f.k]:f.def;
+    el.addEventListener('input',()=>{ s[f.k]=el.value; changed(); }); lab.appendChild(el);
+   }
+   el.id='s'+i+'-'+f.k; ff.appendChild(lab);
+  });
+  li.querySelectorAll('.ib').forEach(b=>b.addEventListener('click',()=>{
+   const a=b.dataset.a, st=draft.steps;
+   if(a==='try'){ restart(i+1); return; }
+   if(a==='up'&&i>0){ [st[i-1],st[i]]=[st[i],st[i-1]]; }
+   else if(a==='down'&&i<st.length-1){ [st[i+1],st[i]]=[st[i],st[i+1]]; }
+   else if(a==='del'&&st.length>1){ st.splice(i,1); }
+   else return;
+   renderSteps(); changed();
+  }));
+  ol.appendChild(li);
+ });
+ const adds=$('#adds'); adds.innerHTML='';
+ Object.entries(P.STEPS).forEach(([k,m])=>{
+  const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent='+ '+m.name; b.disabled=n>=5;
+  b.addEventListener('click',()=>{ if(draft.steps.length>=5) return; const s={type:k}; m.fields.forEach(f=>{ s[f.k]=f.def; }); draft.steps.push(s); renderSteps(); changed(); });
+  adds.appendChild(b);
+ });
+}
+function renderIdeas(){
+ const box=$('#ideas'); box.innerHTML='';
+ IDEAS.forEach(idea=>{
+  const b=document.createElement('button'); b.type='button'; b.className='idea';
+  b.style.background=idea.pic?`linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.7)),center 30%/cover no-repeat url("${idea.pic}")`:`linear-gradient(180deg,rgba(0,0,0,0) 25%,rgba(0,0,0,.55)),${swatch(P.WORLDS[idea.r.world])}`;
+  if(idea.pic) b.classList.add('has-pic');
+  b.innerHTML='<span></span><small></small>';
+  b.querySelector('span').textContent=idea.label; const sm=b.querySelector('small'); sm.textContent=idea.sub;
+  b.addEventListener('click',()=>{
+   if(dirty&&!b.dataset.arm){ b.dataset.arm='1'; sm.textContent='You have unsaved changes. Tap again to switch.'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; sm.textContent=idea.sub; } },3500); return; }
+   delete b.dataset.arm; sm.textContent=idea.sub;
+   const r=JSON.parse(JSON.stringify(idea.r)); r.id=newId(); load(r); dirty=false; setStatus('New pocket from an idea. Not saved yet.');
+  });
+  box.appendChild(b);
+ });
+}
+function renderList(){
+ const box=$('#list'); box.innerHTML='';
+ if(!loaded){ const p=document.createElement('p'); p.className='sub'; p.textContent='Looking for your saved pockets…'; box.appendChild(p); return; }
+ if(!list.length){ const p=document.createElement('p'); p.className='sub'; p.textContent='Nothing saved yet. Pockets you save show here.'; box.appendChild(p); return; }
+ list.forEach(r=>{
+  const W=P.WORLDS[r.world]||P.WORLDS.dawn, c=document.createElement('div'); c.className='item';
+  c.innerHTML='<span class="sw"></span><div class="it"><b></b><small></small></div><div class="ia"><button type="button" class="btn alt sm" data-a="open">Open</button><button type="button" class="btn alt sm" data-a="copy">Copy</button><button type="button" class="btn alt sm" data-a="del">Delete</button></div>';
+  const pk=r.art&&PICS.find(x=>x.bg===r.art.bg);
+  c.querySelector('.sw').style.background=pk?`center/cover url("${pk.pick}")`:swatch(W);
+  c.querySelector('b').textContent=r.name||titleOf(r);
+  const nt=Array.isArray(r.steps)?r.steps.length:0;
+  c.querySelector('small').textContent=`${W.name}, ${nt} ${nt===1?'task':'tasks'}, saved ${when(r.updated)}`;
+  c.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{
+   const a=b.dataset.a;
+   if(a==='open'||a==='copy'){
+    if(dirty&&!b.dataset.arm){ b.dataset.arm='1'; const old=b.textContent; b.textContent='Unsaved changes. Tap again'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent=old; } },3500); return; }
+    const x=JSON.parse(JSON.stringify(r));
+    if(a==='copy'){ x.id=newId(); x.title=titleOf(x)+' (copy)'; }
+    load(x); dirty=a==='copy'; setStatus(a==='copy'?'Copy made. Not saved yet.':'Opened.');
+    window.scrollTo({top:0,behavior:'smooth'});
+   }else if(a==='del'){
+    if(!b.dataset.arm){ b.dataset.arm='1'; b.textContent='Tap again to delete'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent='Delete'; } },3500); return; }
+    await remove(r.id);
+   }
+  }));
+  box.appendChild(c);
+ });
+}
+
+/* storage: the Claude account database when it is there, this browser otherwise */
+function dbMode(d){
+ db=d;
+ try{
+  db.collection('pockets').onSnapshot(snap=>{
+   list=snap.docs.map(x=>x.data()).filter(x=>x&&x.id).sort((a,b)=>(b.updated||0)-(a.updated||0));
+   loaded=true; renderList();
+   if(!dirty) setStatus('Pockets save to your Claude account.');
+  },()=>{ db=null; localMode('Saves in this browser only. Only the owner saves to the Claude account here.'); });
+ }catch(e){ setStatus('Could not load saved pockets.'); }
+}
+function localMode(msg){ if(db) return; list=lsGet(LSL)||[]; loaded=true; renderList(); setStatus(msg); }
+async function save(){
+ if(!draft) return false;
+ const rec=clean(draft); rec.updated=Date.now(); rec.name=titleOf(rec); draft.id=rec.id;
+ setStatus('Saving…');
+ try{
+  let local=!db;
+  if(db){ try{ await db.collection('pockets').doc(rec.id).set(rec); }catch(err){ if(draft.photo&&draft.photo.length>150000) throw err; db=null; local=true; } }
+  if(local){ const arr=(lsGet(LSL)||[]).filter(x=>x.id!==rec.id); arr.unshift(rec); lsSet(LSL,arr); list=arr; loaded=true; renderList(); }
+  dirty=false; lsSet(LSD,draft); setStatus(db?'Saved to your Claude account.':'Saved in this browser.');
+  return true;
+ }catch(e){ setStatus(draft.photo&&draft.photo.length>150000?'Could not save. The photo may be too big; try a smaller one.':'Could not save. Try again.'); return false; }
+}
+async function remove(id){
+ try{
+  if(db) await db.collection('pockets').doc(id).delete();
+  else{ const arr=(lsGet(LSL)||[]).filter(x=>x.id!==id); lsSet(LSL,arr); list=arr; renderList(); }
+  setStatus('Deleted.');
+ }catch(e){ setStatus('Could not delete. Try again.'); }
+}
+async function share(){
+ const ok=await save();
+ $('#sh-line').textContent=`Publish my Pocket "${titleOf(draft)}" from Pocket Studio as a shareable page.`;
+ $('#sh-msg').textContent=!ok?'It did not save, so Claude cannot read it yet. Try Save first.':db?'Saved. Claude can read it now.':'Saved in this browser only, so Claude cannot read it. Open the Studio on claude.ai while signed in, then save again.';
+ $('#sheet').hidden=false; $('#sh-copy').focus();
+}
+function closeSheet(){ $('#sheet').hidden=true; $('#b-share').focus(); }
+function openFull(){ try{ if(preview) preview.destroy(); }catch(e){} preview=null; $('#full').hidden=false; full=P.play($('#full-screen'),draft,{}); $('#fx').focus(); }
+function closeFull(){ try{ if(full) full.destroy(); }catch(e){} full=null; $('#full').hidden=true; restart(0); $('#b-full').focus(); }
+
+function shrink(file){
+ return new Promise((res,rej)=>{
+  const fr=new FileReader();
+  fr.onerror=()=>rej(new Error('read'));
+  fr.onload=()=>{
+   const im=new Image();
+   im.onerror=()=>rej(new Error('image'));
+   im.onload=()=>{
+    let max=900, qy=.8, out='';
+    for(let k=0;k<5;k++){
+     const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+     c.width=Math.max(1,Math.round(im.naturalWidth*sc)); c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+     c.getContext('2d').drawImage(im,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',qy);
+     if(out.length<240000) break; max=Math.round(max*.8); qy=Math.max(.55,qy-.08);
+    }
+    res(out);
+   };
+   im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+ });
+}
+
+if(P){
+ [['#f-to','to'],['#f-title','title'],['#f-intro','intro']].forEach(([s,k])=>$(s).addEventListener('input',e=>{ draft[k]=e.target.value; if(k==='to') $('#f-title').placeholder='A pocket for '+(draft.to||'…'); changed(); }));
+ [['#f-ntitle','title'],['#f-nbody','body'],['#f-nsign','sign']].forEach(([s,k])=>$(s).addEventListener('input',e=>{ draft.note[k]=e.target.value; changed(); }));
+ $('#f-photo').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value='';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ $('#ph-msg').textContent='That file is not a picture.'; return; }
+  $('#ph-msg').textContent='Preparing the photo…';
+  try{ draft.photo=await shrink(f); showPhoto(); changed(); $('#ph-msg').textContent='Photo added. It shows above the note.'; }
+  catch(err){ $('#ph-msg').textContent='Could not read that picture. Try a JPG or PNG.'; }
+ });
+ $('#ph-rm').addEventListener('click',()=>{ draft.photo=''; showPhoto(); changed(); $('#ph-msg').textContent='Photo removed.'; });
+ $('#b-save').addEventListener('click',save); $('#b-save2').addEventListener('click',save);
+ $('#b-share').addEventListener('click',share); $('#b-share2').addEventListener('click',share);
+ $('#b-play').addEventListener('click',()=>restart(0));
+ $('#b-end').addEventListener('click',()=>restart(draft.steps.length+1));
+ $('#b-full').addEventListener('click',openFull);
+ $('#fx').addEventListener('click',closeFull);
+ $('#sh-close').addEventListener('click',closeSheet);
+ $('#sheet').addEventListener('click',e=>{ if(e.target===$('#sheet')) closeSheet(); });
+ $('#sh-copy').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText($('#sh-line').textContent); $('#sh-msg').textContent='Copied. Paste it in your chat with Claude.'; }
+  catch(e){ const rg=document.createRange(); rg.selectNodeContents($('#sh-line')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(rg); $('#sh-msg').textContent='Selected. Copy it with your keyboard, or press and hold to copy.'; }
+ });
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); save(); }
+  if(e.key==='Escape'){ if(!$('#sheet').hidden) closeSheet(); else if(!$('#full').hidden) closeFull(); }
+ });
+ (function(){
+  let settled=false;
+  const tm=setTimeout(()=>{ if(!settled) localMode('Saving in this browser for now. Still checking your Claude account…'); },9000);
+  if(!(window.claude&&window.claude.use)){ settled=true; clearTimeout(tm); localMode('Saves in this browser only.'); return; }
+  Promise.resolve().then(()=>window.claude.use('db')).then(d=>{ settled=true; clearTimeout(tm); if(d) dbMode(d); else localMode('Saves in this browser only. Sign in on claude.ai to save to your account.'); },()=>{ settled=true; clearTimeout(tm); localMode('Saves in this browser only.'); });
+ })();
+}
+
+window.claude?.hot?.snapshot?.(()=>({draft,dirty}));
+function boot(d){
+ if(!P) return;
+ renderOpts(); renderIdeas();
+ const saved=d&&d.draft?d.draft:lsGet(LSD);
+ if(saved&&typeof saved==='object'&&Array.isArray(saved.steps)){ load(saved); dirty=!!(d&&d.dirty); if(!d||!d.draft) setStatus('Your last draft is back. Save to keep it.'); }
+ else{ const r=JSON.parse(JSON.stringify(IDEAS[0].r)); r.id=newId(); load(r); }
+ renderList();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

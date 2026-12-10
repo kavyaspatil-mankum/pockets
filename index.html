@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Shelf</title>
+<meta property="og:title" content="Pocket Shelf"><meta property="og:description" content="Ten interactive surprise cards. Open one, play, read the note."><meta property="og:image" content="https://kavyaspatil-mankum.github.io/pockets/thumb.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A shelf of ten Pockets: interactive surprise cards with painted scenes, five Indian and five international. Play any of them right here, open its own shareable page, or make your own in Pocket Studio.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a14;--ink:#fff8f0;--muted:#c9bfd6;--saf:#ffc15e;--rose:#ff4f8b;--teal:#3cf2ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 10% -10%,#3a1450 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#0c3f55 0,transparent 60%),var(--bg);min-height:100vh}
+header{max-width:1180px;margin:0 auto;padding:42px 22px 10px;display:grid;gap:12px}
+header h1{margin:0;font:700 clamp(40px,8vw,76px)/1 Kalam,cursive;background:linear-gradient(90deg,#ffd27a,#ff6f91 45%,#7bdff2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;max-width:60ch;color:var(--muted);font-size:17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.chip{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid rgba(255,248,240,.25);background:transparent;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--saf);border-color:var(--saf);color:#1a1020}
+.studio{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;background:linear-gradient(90deg,var(--rose),#ff9f45);color:#fff;font-weight:800;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:18px 22px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.card{position:relative;border-radius:22px;overflow:hidden;background:#15121f;box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;display:grid}
+.card:hover{transform:translateY(-6px) rotate(-.4deg);box-shadow:0 26px 60px rgba(0,0,0,.6),0 0 0 2px var(--glow)}
+.pic{position:relative;aspect-ratio:3/4;background:center/cover no-repeat;border:0;padding:0;cursor:pointer;display:block;width:100%}
+.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(8,6,14,.92))}
+.pic .rv{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .8s}
+.card:hover .pic .rv{opacity:1}
+.tag{position:absolute;top:12px;left:12px;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(8,6,14,.7);font-size:12px;font-weight:600;letter-spacing:.02em;backdrop-filter:blur(6px)}
+.tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--glow);box-shadow:0 0 8px var(--glow);font-style:normal}
+.txt{position:absolute;left:0;right:0;bottom:62px;z-index:2;padding:0 16px;text-align:left}
+.txt b{display:block;font:700 26px/1.05 Kalam,cursive;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.txt small{color:var(--muted);font-size:13px}
+.acts{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;gap:8px;padding:12px 14px}
+.acts button,.acts a{flex:1;display:grid;place-items:center;min-height:40px;border-radius:999px;font:700 14px Figtree,sans-serif;text-decoration:none;cursor:pointer}
+.acts button{border:0;background:var(--glow);color:#120d18}
+.acts a{border:2px solid rgba(255,248,240,.35);color:var(--ink)}
+.steps{display:flex;gap:5px;margin-top:4px}
+.steps span{font-size:11px;padding:1px 7px;border-radius:6px;background:rgba(255,248,240,.14)}
+.card:focus-within{box-shadow:0 0 0 3px var(--saf)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.player{position:fixed;inset:0;z-index:50;background:rgba(4,3,8,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:14px}
+.player[hidden]{display:none}
+.frame{position:relative;width:min(100%,calc((100vh - 28px) * .5625));height:min(calc(100vh - 28px),calc((100vw - 28px) / .5625));max-height:900px;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 2px rgba(255,248,240,.12)}
+#stage{position:absolute;inset:0}
+.x{position:absolute;top:14px;right:14px;z-index:60;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,248,240,.9);color:#120d18;font:800 22px Figtree,sans-serif;cursor:pointer}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 40px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Pocket Shelf</h1>
+<p class="lede">Ten Pockets to step into. Each one opens like a gift, asks for a few small tasks, and turns its painted scene into a second scene before the note appears. Play one here, or open its own page to send it.</p>
+<div class="bar" role="group" aria-label="Show">
+<button type="button" class="chip" data-f="all" aria-pressed="true">All ten</button>
+<button type="button" class="chip" data-f="Indian" aria-pressed="false">Indian</button>
+<button type="button" class="chip" data-f="International" aria-pressed="false">International</button>
+<a class="studio" href="studio/" >Make your own in Pocket Studio →</a>
+</div>
+</header>
+<main id="grid"></main>
+<footer>Scenes painted with Nano Banana 3. Names in the notes are made up. Best with sound on.</footer>
+<div class="player" id="player" hidden role="dialog" aria-modal="true" aria-label="Playing a Pocket"><div class="frame"><div id="stage"></div><button type="button" class="x" id="x" aria-label="Close">×</button></div></div>
+<script type="application/json" id="data">[{"id": "holi", "group": "Indian", "genre": "Festival", "title": "Colours of Holi", "to": "Riya", "wrap": "box", "world": "dawn", "steps": [{"type": "lights", "count": 6}, {"type": "dots", "shape": "star"}, {"type": "hold", "label": "Hold to throw the colours"}], "note": {"title": "Bura na mano, Holi hai!", "body": "Every colour on this page is one I wanted to throw at you in person.\nCome over on Holi morning. Old clothes, big smile.", "sign": "— Aarav"}, "look": {"catch": "#ff4fa3", "nouns": ["colour puff", "colour puffs"], "vessel": "pot"}, "url": "holi/"}, {"id": "marine", "group": "Indian", "genre": "Monsoon romance", "title": "Rain on Marine Drive", "to": "Zoya", "wrap": "letter", "world": "monsoon", "steps": [{"type": "lights", "count": 5}, {"type": "melody", "length": 4}, {"type": "riddle", "q": "Where did we share our first cutting chai?", "a": "marine drive|nariman point", "hint": "Sea on one side, traffic on the other."}], "note": {"title": "Some evenings are made of rain and you.", "body": "Remember when the rain caught us on the sea wall and we stayed anyway?\nSame wall, same chai, Saturday at six. Bring the yellow umbrella.", "sign": "— Vihaan"}, "look": {"catch": "#cfe9ff", "nouns": ["raindrop", "raindrops"], "vessel": "jar"}, "url": "marine/"}, {"id": "himalaya", "group": "Indian", "genre": "Mountain dawn", "title": "Himalayan Dawn", "to": "Maa", "wrap": "pocket", "world": "dawn", "steps": [{"type": "lights", "count": 5}, {"type": "rings"}, {"type": "hold", "label": "Hold to ring the temple bell"}], "note": {"title": "For every early morning you woke up for us.", "body": "You always said the mountains teach patience. I finally understand.\nThe trip is booked for May. This time, we walk up together.", "sign": "— your son"}, "look": {"catch": "#ffd27a", "nouns": ["spark", "sparks"], "vessel": "diya"}, "url": "himalaya/"}, {"id": "thar", "group": "Indian", "genre": "Desert heritage", "title": "A Night in the Thar", "to": "Aditi", "wrap": "box", "world": "lamps", "steps": [{"type": "dots", "shape": "star"}, {"type": "melody", "length": 5}, {"type": "riddle", "q": "Which golden city did we promise to see together?", "a": "jaisalmer", "hint": "A fort made of sandstone that glows at sunset."}], "note": {"title": "Pack light. The desert is waiting.", "body": "You said you wanted to sleep under more stars than you could count.\nTwo nights in the dunes, second week of January. Bring your shawl.", "sign": "— Nikhil"}, "look": {"catch": "#ffe9a8", "nouns": ["firefly", "fireflies"], "vessel": "lantern"}, "url": "thar/"}, {"id": "cricket", "group": "Indian", "genre": "Sports", "title": "Last Ball Six", "to": "Arjun", "wrap": "letter", "world": "sky", "steps": [{"type": "melody", "length": 4}, {"type": "riddle", "q": "Which shirt number did you wear in our college team?", "a": "7|seven", "hint": "Same as the days in a week."}, {"type": "hold", "label": "Hold to hit the last ball"}], "note": {"title": "Six needed off the last ball. You always hit it.", "body": "Through every hard exam and every long shift, you never stopped batting.\nHappy birthday, captain. Gully cricket on Sunday: my bat, your rules.", "sign": "— the whole gang"}, "look": {"catch": "#ffffff", "nouns": ["flashbulb", "flashbulbs"], "vessel": "jar"}, "url": "cricket/"}, {"id": "neon", "group": "International", "genre": "Cyberpunk", "title": "Neon Rain", "to": "Kai", "wrap": "box", "world": "sky", "steps": [{"type": "lights", "count": 6}, {"type": "rings"}, {"type": "melody", "length": 5}], "note": {"title": "Access granted: one birthday, unlocked.", "body": "In a city of a billion lights, you are still the one I would find first.\nRamen at the place with the blue sign. Friday, 9 pm.", "sign": "— Mira"}, "look": {"catch": "#3cf2ff", "nouns": ["data spark", "data sparks"], "vessel": "orb"}, "url": "neon/"}, {"id": "dragon", "group": "International", "genre": "High fantasy", "title": "The Dragon's Library", "to": "Elara", "wrap": "letter", "world": "lamps", "steps": [{"type": "rings"}, {"type": "riddle", "q": "What has keys but opens no locks?", "a": "piano|a piano|keyboard", "hint": "You play it."}, {"type": "hold", "label": "Hold to wake the dragon"}], "note": {"title": "Every great story needs a brave reader.", "body": "This dragon guarded a thousand books, and it chose you.\nThe fantasy series you wanted is waiting on your desk.", "sign": "— your favourite librarian"}, "look": {"catch": "#ffb347", "nouns": ["ember", "embers"], "vessel": "lantern"}, "url": "dragon/"}, {"id": "ocean", "group": "International", "genre": "Deep sea", "title": "Bioluminescent Bay", "to": "Noah", "wrap": "pocket", "world": "sky", "steps": [{"type": "lights", "count": 6}, {"type": "melody", "length": 4}, {"type": "dots", "shape": "heart"}], "note": {"title": "You make the dark sea glow.", "body": "Somewhere tonight, the ocean is lighting up for no reason at all.\nI think that is what you do too. Our dive trip is booked for March.", "sign": "— Lena"}, "look": {"catch": "#7ffcff", "nouns": ["glow drop", "glow drops"], "vessel": "jar"}, "url": "ocean/"}, {"id": "noir", "group": "International", "genre": "Noir mystery", "title": "The Case of You", "to": "Sam", "wrap": "letter", "world": "sky", "steps": [{"type": "scratch", "text": "The last clue is in your coat pocket."}, {"type": "riddle", "q": "I have a face and two hands but no arms. What am I?", "a": "clock|a clock|watch", "hint": "Tick, tock."}, {"type": "dots", "shape": "home"}], "note": {"title": "Case closed: you are loved.", "body": "I followed every lead in this city, and they all pointed back to you.\nCheck your coat pocket. Then meet me at the jazz bar, 8 pm.", "sign": "— your partner in crime"}, "look": {"catch": "#ff3b3b", "nouns": ["clue", "clues"], "vessel": "lantern"}, "url": "noir/"}, {"id": "saturn", "group": "International", "genre": "Space", "title": "Window to Saturn", "to": "Tara", "wrap": "box", "world": "sky", "steps": [{"type": "lights", "count": 5}, {"type": "rings"}, {"type": "dots", "shape": "star"}], "note": {"title": "You are my favourite thing in the universe.", "body": "I looked through every telescope I could find. Nothing came close.\nPlanetarium on Sunday. I will bring the snacks.", "sign": "— Dev"}, "look": {"catch": "#e8f0ff", "nouns": ["speck of stardust", "specks of stardust"], "vessel": "jar"}, "url": "saturn/"}]</script>
+<script src="engine.js"></script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const grid=document.getElementById('grid'), player=document.getElementById('player'), stage=document.getElementById('stage');
+const SN={lights:'Catch',rings:'Rings',melody:'Melody',riddle:'Riddle',scratch:'Rub',hold:'Hold',dots:'Dots'};
+let cur=null, last=null, filter='all';
+function render(){
+ grid.innerHTML='';
+ D.forEach(p=>{
+  if(filter!=='all'&&p.group!==filter) return;
+  const c=document.createElement('article'); c.className='card'; c.style.setProperty('--glow',p.look.catch);
+  c.innerHTML=`<button type="button" class="pic"><span class="rv"></span></button><span class="tag"><i></i></span><div class="txt"><b></b><small></small><div class="steps"></div></div><div class="acts"><button type="button">Play here</button><a>Open page</a></div>`;
+  c.querySelector('.pic').style.backgroundImage=`url("studio/art/${p.id}/bg.jpg")`;
+  c.querySelector('.rv').style.backgroundImage=`url("studio/art/${p.id}/reveal.jpg")`;
+  c.querySelector('.pic').setAttribute('aria-label','Play '+p.title);
+  c.querySelector('.tag').append(p.group+' · '+p.genre);
+  c.querySelector('b').textContent=p.title; c.querySelector('small').textContent='for '+p.to+' · '+p.steps.length+' tasks';
+  c.querySelector('.steps').innerHTML=p.steps.map(s=>`<span>${SN[s.type]||s.type}</span>`).join('');
+  const a=c.querySelector('a'); a.href=p.url; a.setAttribute('aria-label','Open the page for '+p.title);
+  const go=e=>{ last=e.currentTarget; open(p); };
+  c.querySelector('.pic').addEventListener('click',go); c.querySelector('.acts button').addEventListener('click',go);
+  grid.appendChild(c);
+ });
+}
+function open(p){
+ if(!window.Pockets) return;
+ const r={to:p.to,title:p.title,wrap:p.wrap,world:p.world,steps:p.steps,note:p.note,look:p.look,art:{bg:`studio/art/${p.id}/bg.jpg`,reveal:`studio/art/${p.id}/reveal.jpg`}};
+ player.hidden=false; cur=window.Pockets.play(stage,r,{}); document.getElementById('x').focus();
+}
+function close(){ if(cur){ try{ cur.destroy(); }catch(e){} cur=null; } player.hidden=true; if(last) last.focus(); }
+document.getElementById('x').addEventListener('click',close);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!player.hidden) close(); });
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{ filter=b.dataset.f; document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); }));
+render();
+}
+</script>
+</body>
+</html>
